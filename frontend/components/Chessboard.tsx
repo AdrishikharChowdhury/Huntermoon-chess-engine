@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
-import { ChessQueen, Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
+import { Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
