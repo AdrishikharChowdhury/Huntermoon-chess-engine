@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  /* Coolors palette: https://coolors.co/0b132b-1c2541-3a506b-5bc0be-ffffff */
+  --color-rich-black: #0b132b;
+  --color-oxford-blue: #1c2541;
+  --color-yinmn-blue: #3a506b;
+  --color-verdigris: #5bc0be;
+  --color-white: #ffffff;
+
+  /* Rich Black (base: #0b132b) */
+  --rich-black-50: color-mix(in srgb, #0b132b 5%, white);
+  --rich-black-100: color-mix(in srgb, #0b132b 10%, white);
+  --rich-black-200: color-mix(in srgb, #0b132b 20%, white);
+  --rich-black-300: color-mix(in srgb, #0b132b 35%, white);
+  --rich-black-400: color-mix(in srgb, #0b132b 55%, white);
+  --rich-black-500: #0b132b;
+  --rich-black-600: color-mix(in srgb, #0b132b 85%, black);
+  --rich-black-700: color-mix(in srgb, #0b132b 70%, black);
+  --rich-black-800: color-mix(in srgb, #0b132b 55%, black);
+  --rich-black-900: color-mix(in srgb, #0b132b 40%, black);
+  --rich-black-950: color-mix(in srgb, #0b132b 25%, black);
+
+  /* Oxford Blue (base: #1c2541) */
+  --oxford-blue-50: color-mix(in srgb, #1c2541 5%, white);
+  --oxford-blue-100: color-mix(in srgb, #1c2541 10%, white);
+  --oxford-blue-200: color-mix(in srgb, #1c2541 20%, white);
+  --oxford-blue-300: color-mix(in srgb, #1c2541 35%, white);
+  --oxford-blue-400: color-mix(in srgb, #1c2541 55%, white);
+  --oxford-blue-500: #1c2541;
+  --oxford-blue-600: color-mix(in srgb, #1c2541 85%, black);
+  --oxford-blue-700: color-mix(in srgb, #1c2541 70%, black);
+  --oxford-blue-800: color-mix(in srgb, #1c2541 55%, black);
+  --oxford-blue-900: color-mix(in srgb, #1c2541 40%, black);
+  --oxford-blue-950: color-mix(in srgb, #1c2541 25%, black);
+
+  /* Yinmn Blue (base: #3a506b) */
+  --yinmn-blue-50: color-mix(in srgb, #3a506b 5%, white);
+  --yinmn-blue-100: color-mix(in srgb, #3a506b 10%, white);
+  --yinmn-blue-200: color-mix(in srgb, #3a506b 20%, white);
+  --yinmn-blue-300: color-mix(in srgb, #3a506b 35%, white);
+  --yinmn-blue-400: color-mix(in srgb, #3a506b 55%, white);
+  --yinmn-blue-500: #3a506b;
+  --yinmn-blue-600: color-mix(in srgb, #3a506b 85%, black);
+  --yinmn-blue-700: color-mix(in srgb, #3a506b 70%, black);
+  --yinmn-blue-800: color-mix(in srgb, #3a506b 55%, black);
+  --yinmn-blue-900: color-mix(in srgb, #3a506b 40%, black);
+  --yinmn-blue-950: color-mix(in srgb, #3a506b 25%, black);
+
+  /* Verdigris (base: #5bc0be) */
+  --verdigris-50: color-mix(in srgb, #5bc0be 5%, white);
+  --verdigris-100: color-mix(in srgb, #5bc0be 10%, white);
+  --verdigris-200: color-mix(in srgb, #5bc0be 20%, white);
+  --verdigris-300: color-mix(in srgb, #5bc0be 35%, white);
+  --verdigris-400: color-mix(in srgb, #5bc0be 55%, white);
+  --verdigris-500: #5bc0be;
+  --verdigris-600: color-mix(in srgb, #5bc0be 85%, black);
+  --verdigris-700: color-mix(in srgb, #5bc0be 70%, black);
+  --verdigris-800: color-mix(in srgb, #5bc0be 55%, black);
+  --verdigris-900: color-mix(in srgb, #5bc0be 40%, black);
+  --verdigris-950: color-mix(in srgb, #5bc0be 25%, black);
+
+  /* Semantic aliases */
+  --background: var(--color-rich-black);
+  --surface: var(--color-oxford-blue);
+  --muted: var(--color-yinmn-blue);
+  --accent: var(--color-verdigris);
+  --foreground: var(--color-white);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Chessground board sizing */
+
+.chessboard {
+  width: 100%;
+  height: 100%;
+}
+
+.cg-wrap {
+  width: 100%;
+  height: 100%;
+}
