@@ -1,4 +1,5 @@
-import ChessBoard from "@/components/ChessBoard";
+import ChessBoard from "@/components/Chessboard";
+
 
 export default function Home() {
   return (

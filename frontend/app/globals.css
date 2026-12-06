@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "@lichess-org/chessground/assets/chessground.base.css";
+@import "@lichess-org/chessground/assets/chessground.brown.css";
+@import "@lichess-org/chessground/assets/chessground.cburnett.css";
 
 :root {
   color-scheme: dark;
@@ -64,10 +67,74 @@
 
   /* Semantic aliases */
   --background: var(--color-rich-black);
+  --foreground: var(--color-white);
   --surface: var(--color-oxford-blue);
   --muted: var(--color-yinmn-blue);
   --accent: var(--color-verdigris);
-  --foreground: var(--color-white);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+
+  --color-rich-black: var(--color-rich-black);
+  --color-oxford-blue: var(--color-oxford-blue);
+  --color-yinmn-blue: var(--color-yinmn-blue);
+  --color-verdigris: var(--color-verdigris);
+
+  --color-rich-black-50: var(--rich-black-50);
+  --color-rich-black-100: var(--rich-black-100);
+  --color-rich-black-200: var(--rich-black-200);
+  --color-rich-black-300: var(--rich-black-300);
+  --color-rich-black-400: var(--rich-black-400);
+  --color-rich-black-500: var(--rich-black-500);
+  --color-rich-black-600: var(--rich-black-600);
+  --color-rich-black-700: var(--rich-black-700);
+  --color-rich-black-800: var(--rich-black-800);
+  --color-rich-black-900: var(--rich-black-900);
+  --color-rich-black-950: var(--rich-black-950);
+
+  --color-oxford-blue-50: var(--oxford-blue-50);
+  --color-oxford-blue-100: var(--oxford-blue-100);
+  --color-oxford-blue-200: var(--oxford-blue-200);
+  --color-oxford-blue-300: var(--oxford-blue-300);
+  --color-oxford-blue-400: var(--oxford-blue-400);
+  --color-oxford-blue-500: var(--oxford-blue-500);
+  --color-oxford-blue-600: var(--oxford-blue-600);
+  --color-oxford-blue-700: var(--oxford-blue-700);
+  --color-oxford-blue-800: var(--oxford-blue-800);
+  --color-oxford-blue-900: var(--oxford-blue-900);
+  --color-oxford-blue-950: var(--oxford-blue-950);
+
+  --color-yinmn-blue-50: var(--yinmn-blue-50);
+  --color-yinmn-blue-100: var(--yinmn-blue-100);
+  --color-yinmn-blue-200: var(--yinmn-blue-200);
+  --color-yinmn-blue-300: var(--yinmn-blue-300);
+  --color-yinmn-blue-400: var(--yinmn-blue-400);
+  --color-yinmn-blue-500: var(--yinmn-blue-500);
+  --color-yinmn-blue-600: var(--yinmn-blue-600);
+  --color-yinmn-blue-700: var(--yinmn-blue-700);
+  --color-yinmn-blue-800: var(--yinmn-blue-800);
+  --color-yinmn-blue-900: var(--yinmn-blue-900);
+  --color-yinmn-blue-950: var(--yinmn-blue-950);
+
+  --color-verdigris-50: var(--verdigris-50);
+  --color-verdigris-100: var(--verdigris-100);
+  --color-verdigris-200: var(--verdigris-200);
+  --color-verdigris-300: var(--verdigris-300);
+  --color-verdigris-400: var(--verdigris-400);
+  --color-verdigris-500: var(--verdigris-500);
+  --color-verdigris-600: var(--verdigris-600);
+  --color-verdigris-700: var(--verdigris-700);
+  --color-verdigris-800: var(--verdigris-800);
+  --color-verdigris-900: var(--verdigris-900);
+  --color-verdigris-950: var(--verdigris-950);
+
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-space-grotesk);
 }
 
 * {
@@ -83,6 +150,7 @@ body {
 body {
   background: var(--background);
   color: var(--foreground);
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   font-family: Arial, Helvetica, sans-serif;
 }
 
