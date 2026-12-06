@@ -1,3 +1,7 @@
 export type PlayerPanelProps = {
-  name: string,
+  name: string;
+};
+
+export type MoveHistoryProps = {
+  moveHistory: string[];
 };
