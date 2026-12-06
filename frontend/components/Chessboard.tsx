@@ -5,20 +5,65 @@ import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
 import { Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
+import { Chess } from "chess.js";
+import type { Key } from "@lichess-org/chessground/types";
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 export default function ChessBoard() {
   const boardRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<Api | null>(null);
   const [orientation, setOrientation] = useState<"white" | "black">("white");
-  const START_FEN ="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const [showCoordinates, setShowCoordinates] = useState(true);
+  const gameRef = useRef(new Chess());
+  const [moveHistory, setMoveHistory] = useState<string[]>([]);
 
-  useEffect(() => {
+  const resetGame = () => {
+    gameRef.current.reset();
     groundRef.current?.set({
-      orientation,
-      coordinates: showCoordinates,
+      fen: START_FEN,
     });
-  }, [orientation, showCoordinates]);
+    setMoveHistory([]);
+
+    syncBoard();
+    setOrientation("white");
+    setShowCoordinates(true);
+  };
+
+  const getLegalDests = () => {
+    const dests = new Map<Key, Key[]>();
+
+    const moves = gameRef.current.moves({
+      verbose: true,
+    });
+
+    moves.forEach((move) => {
+      const from = move.from as Key;
+      const to = move.to as Key;
+
+      const destinations = dests.get(from) ?? [];
+      destinations.push(to);
+
+      dests.set(from, destinations);
+    });
+
+    return dests;
+  };
+
+  const syncBoard = () => {
+    const turnColor = gameRef.current.turn() === "w" ? "white" : "black";
+
+    groundRef.current?.set({
+      fen: gameRef.current.fen(),
+      turnColor,
+      movable: {
+        color: turnColor,
+        dests: getLegalDests(),
+      },
+    });
+  };
+
+  
 
   useEffect(() => {
     const el = boardRef.current;
@@ -27,10 +72,28 @@ export default function ChessBoard() {
     groundRef.current = Chessground(el, {
       fen: START_FEN,
       orientation: "white",
-      coordinates: true,
+      coordinates: showCoordinates,
       movable: {
         free: false,
-        color: "both",
+        color: "white",
+        dests: getLegalDests(),
+
+        events: {
+          after: (orig, dest) => {
+            try {
+              gameRef.current.move({
+                from: orig,
+                to: dest,
+              });
+
+              setMoveHistory(gameRef.current.history());
+              syncBoard();
+            } catch {
+              // Restore the board if a move is rejected
+              syncBoard();
+            }
+          },
+        },
       },
     });
 
@@ -40,14 +103,12 @@ export default function ChessBoard() {
     };
   }, []);
 
-  const resetGame = () => {
+  useEffect(() => {
     groundRef.current?.set({
-      fen: START_FEN,
+      orientation,
+      coordinates: showCoordinates,
     });
-  
-    setOrientation("white");
-    setShowCoordinates(true);
-  };
+  }, [orientation, showCoordinates]);
 
   return (
     <div className="flex w-full items-start gap-4 h-full">
@@ -89,6 +150,23 @@ export default function ChessBoard() {
         >
           <Hash />
         </button>
+      </div>
+      <div>
+        <h3>Move History</h3>
+      
+        {Array.from(
+          { length: Math.ceil(moveHistory.length / 2) },
+          (_, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-[40px_1fr_1fr] gap-3"
+            >
+              <span>{index + 1}.</span>
+              <span>{moveHistory[index * 2]}</span>
+              <span>{moveHistory[index * 2 + 1] ?? ""}</span>
+            </div>
+          )
+        )}
       </div>
     </div>
   );
