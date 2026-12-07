@@ -120,14 +120,14 @@ export default function ChessBoard() {
 
         <PlayerPanel name="Rishi" />
       </div>
-      <div className="bg-oxford-blue h-full p-4 mt-4 flex flex-col gap-6 rounded-lg">
+      <div className="h-full mt-4 flex flex-col gap-6">
         <button
           onClick={() =>
             setOrientation((prev) => (prev === "white" ? "black" : "white"))
           }
           aria-label="Flip Board"
           title="Flip Board"
-          className="bg-oxford-blue-800 size-12 flex items-center justify-center rounded-lg"
+          className="cursor-pointer bg-oxford-blue size-12 flex items-center justify-center"
         >
           <RotateCcwSquare />
         </button>
@@ -136,7 +136,7 @@ export default function ChessBoard() {
           onClick={resetGame}
           aria-label="Reset Orientation"
           title="Reset Orientation"
-          className="bg-oxford-blue-800 size-12 flex items-center justify-center rounded-lg"
+          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
         >
           <RotateCcw />
         </button>
@@ -145,7 +145,7 @@ export default function ChessBoard() {
           onClick={() => setShowCoordinates((prev) => !prev)}
           aria-label="Toggle Coordinates"
           title="Toggle Coordinates"
-          className="bg-oxford-blue-800 size-12 flex items-center justify-center rounded-lg"
+          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
         >
           <Hash />
         </button>

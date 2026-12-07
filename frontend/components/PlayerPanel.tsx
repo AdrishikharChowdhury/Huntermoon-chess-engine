@@ -4,7 +4,7 @@ import React from "react";
 
 const PlayerPanel = ({ name }: PlayerPanelProps) => {
   return (
-    <section className="flex items-center gap-3 bg-oxford-blue px-3 py-4 text-xl font-extrabold rounded-lg my-2">
+    <section className="flex items-center gap-3 bg-oxford-blue px-3 py-4 text-xl font-extrabold my-2">
       <Image
         src={`https://api.dicebear.com/9.x/lorelei/svg?seed=${name}`}
         alt={name}
