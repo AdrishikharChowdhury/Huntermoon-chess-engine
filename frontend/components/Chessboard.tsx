@@ -4,17 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Hash,
-  Pause,
-  Play,
-  RotateCcw,
-  RotateCcwSquare,
-} from "lucide-react";
+import { ClockFading, Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
@@ -33,6 +23,8 @@ export default function ChessBoard() {
   const [viewIndex, setViewIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(500);
+  const speedTimes = [2000, 1000, 500, 250];
+  const [speedIdx, setSpeedIdx] = useState(2);
 
   const resetGame = () => {
     gameRef.current.reset();
@@ -123,6 +115,12 @@ export default function ChessBoard() {
     if (viewIndex >= positions.length - 1) return;
     setViewIndex(positions.length - 1);
     syncBoard();
+  };
+
+  const changeSpeed = () => {
+    const nextIdx = (speedIdx + 1) % speedTimes.length;
+    setSpeedIdx(nextIdx);
+    setPlaybackSpeed(speedTimes[nextIdx]);
   };
 
   useEffect(() => {
@@ -254,6 +252,15 @@ export default function ChessBoard() {
             className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
           >
             <Hash />
+          </button>
+
+          <button
+            onClick={changeSpeed}
+            aria-label={`Playback speed ${playbackSpeed}ms`}
+            title={`Playback speed ${playbackSpeed}ms`}
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            {!isPlaying ? <ClockFading /> : `${speedTimes[speedTimes.length-speedIdx-1]/1000}x`}
           </button>
         </div>
       </div>
