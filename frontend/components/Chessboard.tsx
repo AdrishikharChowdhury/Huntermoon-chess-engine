@@ -10,6 +10,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Hash,
+  Pause,
   Play,
   RotateCcw,
   RotateCcwSquare,
@@ -84,25 +85,23 @@ export default function ChessBoard() {
       setIsPlaying(false);
       return;
     }
-  
+
     // Restart playback if already at the end
     if (viewIndex >= positions.length - 1) {
       setViewIndex(0);
     }
-  
+
     setIsPlaying(true);
   };
-  
+
   const goToPrevious = () => {
     setIsPlaying(false);
     setViewIndex((prev) => Math.max(0, prev - 1));
   };
-  
+
   const goToNext = () => {
     setIsPlaying(false);
-    setViewIndex((prev) =>
-      Math.min(positions.length - 1, prev + 1)
-    );
+    setViewIndex((prev) => Math.min(positions.length - 1, prev + 1));
   };
 
   const goToStart = () => {
@@ -124,8 +123,6 @@ export default function ChessBoard() {
     setViewIndex(positions.length - 1);
     syncBoard();
   };
-
-  
 
   useEffect(() => {
     const el = boardRef.current;
@@ -183,25 +180,25 @@ export default function ChessBoard() {
 
   useEffect(() => {
     if (!isPlaying) return;
-  
+
     // Stop automatically at the latest position
     if (viewIndex >= positions.length - 1) {
       setIsPlaying(false);
       return;
     }
-  
+
     const timer = window.setTimeout(() => {
       setViewIndex((prev) => prev + 1);
     }, playbackSpeed);
-  
+
     return () => window.clearTimeout(timer);
   }, [isPlaying, viewIndex, positions.length, playbackSpeed]);
 
   useEffect(() => {
     if (!groundRef.current) return;
-  
+
     const isLivePosition = viewIndex === positions.length - 1;
-  
+
     if (isLivePosition) {
       syncBoard();
     } else {
@@ -288,7 +285,7 @@ export default function ChessBoard() {
               aria-label="Play/Pause"
               title="Play/Pause"
             >
-              <Play />
+              {!isPlaying ? <Play /> : <Pause />}
             </button>
             <button
               className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
