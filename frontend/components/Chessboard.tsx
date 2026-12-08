@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
-import { Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Hash,
+  RotateCcw,
+  RotateCcwSquare,
+} from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
@@ -18,6 +24,8 @@ export default function ChessBoard() {
   const [showCoordinates, setShowCoordinates] = useState(true);
   const gameRef = useRef(new Chess());
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
+  const [positions, setPositions] = useState<string[]>([START_FEN]);
+  const [viewIndex, setViewIndex] = useState(0);
 
   const resetGame = () => {
     gameRef.current.reset();
@@ -64,6 +72,41 @@ export default function ChessBoard() {
     });
   };
 
+  const goToPrevious = () => {
+    if (viewIndex <= 0) return;
+
+    const newIndex = viewIndex - 1;
+    setViewIndex(newIndex);
+
+    groundRef.current?.set({
+      fen: positions[newIndex],
+      movable: {
+        color: undefined,
+        dests: new Map(),
+      },
+    });
+  };
+
+  const goToNext = () => {
+    if (viewIndex >= positions.length - 1) return;
+
+    const newIndex = viewIndex + 1;
+    setViewIndex(newIndex);
+
+    if (newIndex === positions.length - 1) {
+      // Return to the actual current game position
+      syncBoard();
+    } else {
+      groundRef.current?.set({
+        fen: positions[newIndex],
+        movable: {
+          color: undefined,
+          dests: new Map(),
+        },
+      });
+    }
+  };
+
   useEffect(() => {
     const el = boardRef.current;
     if (!el) return;
@@ -85,7 +128,16 @@ export default function ChessBoard() {
                 to: dest,
               });
 
+              const newFen = gameRef.current.fen();
+
               setMoveHistory(gameRef.current.history());
+
+              setPositions((prev) => {
+                const updated = [...prev, newFen];
+                setViewIndex(updated.length - 1);
+                return updated;
+              });
+
               syncBoard();
             } catch {
               // Restore the board if a move is rejected
@@ -150,7 +202,26 @@ export default function ChessBoard() {
           <Hash />
         </button>
       </div>
-      <MoveHistory moveHistory={moveHistory} />
+      <div className="mt-6 h-full max-w-250 flex flex-col">
+        <MoveHistory moveHistory={moveHistory} />
+        {moveHistory.length > 0 && (
+          <section className="bg-yinmn-blue-900 p-3 mt-3 flex items-center justify-evenly">
+            <button
+              className="size-12 flex justify-center items-center cursor-pointer"
+              onClick={goToPrevious}
+            >
+              <ArrowLeft size={40} />
+            </button>
+            <button className="size-12 flex justify-center items-center cursor-pointer"></button>
+            <button
+              className="size-12 flex justify-center items-center cursor-pointer"
+              onClick={goToNext}
+            >
+              <ArrowRight size={40} />
+            </button>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
