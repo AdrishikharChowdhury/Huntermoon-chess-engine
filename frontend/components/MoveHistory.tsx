@@ -4,33 +4,34 @@ import React from "react";
 
 const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
   return (
-    <>
-      <section className="flex flex-col mb-6 gap-4">
-        <h1 className="text-6xl font-extrabold flex items-center gap-4 border-b-2 pb-4 pr-6 pl-4 border-l-2 border-verdigris">
-          <ChessQueen size={60} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <section className="mb-3 flex shrink-0 flex-col gap-2">
+        <h1 className="flex items-center gap-3 border-b-2 border-l-2 border-verdigris pb-2 pl-4 pr-4 text-3xl font-extrabold sm:text-4xl xl:text-5xl">
+          <ChessQueen className="size-10 shrink-0 sm:size-12" />
           <p>HunterMoon</p>
         </h1>
-        <p className="ml-3 text-oxford-blue-100 font-extralight text-lg pb-2 pr-6 pl-4 border-b-2 border-l-2 border-verdigris">
+        <p className="border-b-2 border-l-2 border-verdigris pb-2 pl-4 pr-4 text-sm font-extralight text-oxford-blue-100 sm:text-base">
           A chess engine made by an enthusiast
         </p>
       </section>
-      {moveHistory.length > 0 && (
-        <section className="p-4 bg-yinmn-blue-900 w-150 flex flex-col gap-4 border-b-2 border-l-2 border-verdigris">
-          <h3 className="text-4xl font-extrabold">Move History</h3>
 
-          <div className="flex flex-col p-2">
-            <p className="ml-2 mb-2 grid grid-cols-[40px_1fr_1fr] gap-3 text-lg font-extrabold">
+      {moveHistory.length > 0 ? (
+        <section className="flex min-h-0 flex-1 flex-col gap-3 border-b-2 border-l-2 border-verdigris bg-yinmn-blue-900 p-4">
+          <h3 className="text-2xl font-extrabold sm:text-3xl">Move History</h3>
+
+          <div className="flex min-h-0 flex-1 flex-col">
+            <p className="mb-2 grid grid-cols-[40px_1fr_1fr] gap-3 px-3 text-sm font-extrabold sm:text-base">
               <span>No.</span>
               <span>White</span>
               <span>Black</span>
             </p>
-            <section className="h-160.5 overflow-y-scroll" >
+            <div className="min-h-0 flex-1 overflow-y-scroll overscroll-contain pr-1">
               {Array.from(
                 { length: Math.ceil(moveHistory.length / 2) },
                 (_, index) => (
                   <div
                     key={index}
-                    className="grid grid-cols-[40px_1fr_1fr] gap-3 p-3 border-r-2 border-l-2 border-verdigris text-sm bg-oxford-blue"
+                    className="grid grid-cols-[40px_1fr_1fr] gap-3 border-l-2 border-r-2 border-verdigris bg-oxford-blue p-3 text-sm"
                   >
                     <span>{index + 1}.</span>
                     <span>{moveHistory[index * 2]}</span>
@@ -38,11 +39,15 @@ const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
                   </div>
                 ),
               )}
-            </section>
+            </div>
           </div>
         </section>
+      ) : (
+        <section className="flex min-h-0 flex-1 items-center justify-center border-b-2 border-l-2 border-verdigris bg-yinmn-blue-900 p-6 text-center text-oxford-blue-100">
+          <p className="text-lg">Make your first move</p>
+        </section>
       )}
-    </>
+    </div>
   );
 };
 

@@ -33,6 +33,8 @@ export default function ChessBoard() {
       fen: START_FEN,
     });
     setMoveHistory([]);
+    setPositions([START_FEN]);
+    setViewIndex(0);
 
     syncBoard();
     setOrientation("white");
@@ -162,62 +164,72 @@ export default function ChessBoard() {
   }, [orientation, showCoordinates]);
 
   return (
-    <div className="flex w-full items-start gap-4 h-full">
-      <div className="w-full max-w-220">
-        <PlayerPanel name="Adrishikhar" />
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
+      <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
+        <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
+          <PlayerPanel name="Adrishikhar" />
 
-        <div className="aspect-square w-full">
-          <div ref={boardRef} className="chessboard" />
+          <div className="aspect-square w-full min-h-0">
+            <div ref={boardRef} className="chessboard" />
+          </div>
+
+          <PlayerPanel name="Rishi" />
         </div>
 
-        <PlayerPanel name="Rishi" />
-      </div>
-      <div className="h-full mt-4 flex flex-col gap-6">
-        <button
-          onClick={() =>
-            setOrientation((prev) => (prev === "white" ? "black" : "white"))
-          }
-          aria-label="Flip Board"
-          title="Flip Board"
-          className="cursor-pointer bg-oxford-blue size-12 flex items-center justify-center"
-        >
-          <RotateCcwSquare />
-        </button>
+        <div className="flex shrink-0 flex-col gap-4 pt-3">
+          <button
+            onClick={() =>
+              setOrientation((prev) => (prev === "white" ? "black" : "white"))
+            }
+            aria-label="Flip Board"
+            title="Flip Board"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <RotateCcwSquare />
+          </button>
 
-        <button
-          onClick={resetGame}
-          aria-label="Reset Orientation"
-          title="Reset Orientation"
-          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
-        >
-          <RotateCcw />
-        </button>
+          <button
+            onClick={resetGame}
+            aria-label="Reset Game"
+            title="Reset Game"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <RotateCcw />
+          </button>
 
-        <button
-          onClick={() => setShowCoordinates((prev) => !prev)}
-          aria-label="Toggle Coordinates"
-          title="Toggle Coordinates"
-          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
-        >
-          <Hash />
-        </button>
+          <button
+            onClick={() => setShowCoordinates((prev) => !prev)}
+            aria-label="Toggle Coordinates"
+            title="Toggle Coordinates"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <Hash />
+          </button>
+        </div>
       </div>
-      <div className="mt-6 h-full max-w-250 flex flex-col">
+
+      <div className="flex min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden xl:w-115 xl:self-stretch 2xl:w-125">
         <MoveHistory moveHistory={moveHistory} />
         {moveHistory.length > 0 && (
-          <section className="bg-yinmn-blue-900 p-3 mt-3 flex items-center justify-evenly">
+          <section className="flex items-center justify-evenly p-3">
             <button
-              className="size-12 flex justify-center items-center cursor-pointer"
+              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
               onClick={goToPrevious}
+              disabled={viewIndex <= 0}
+              aria-label="Previous move"
+              title="Previous move"
             >
-              <ArrowLeft size={40} />
+              <ArrowLeft size={36} />
             </button>
-            <button className="size-12 flex justify-center items-center cursor-pointer"></button>
+            <div className="w-12" />
             <button
-              className="size-12 flex justify-center items-center cursor-pointer"
+              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
               onClick={goToNext}
+              disabled={viewIndex >= positions.length - 1}
+              aria-label="Next move"
+              title="Next move"
             >
-              <ArrowRight size={40} />
+              <ArrowRight size={36} />
             </button>
           </section>
         )}

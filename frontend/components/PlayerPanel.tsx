@@ -4,16 +4,16 @@ import React from "react";
 
 const PlayerPanel = ({ name }: PlayerPanelProps) => {
   return (
-    <section className="flex items-center gap-3 bg-oxford-blue px-3 py-4 text-xl font-extrabold my-2">
+    <section className="flex items-center gap-3 bg-oxford-blue px-4 py-3 text-lg font-extrabold sm:text-xl">
       <Image
         src={`https://api.dicebear.com/9.x/lorelei/svg?seed=${name}`}
         alt={name}
-        width={100}
-        height={100}
+        width={40}
+        height={40}
         unoptimized
         className="size-10 rounded bg-rich-black-400"
       />
-      <p>{name}</p>
+      <p className="truncate">{name}</p>
     </section>
   );
 };
