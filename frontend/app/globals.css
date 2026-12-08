@@ -163,9 +163,23 @@ button:focus-visible {
 .chessboard {
   width: 100%;
   height: 100%;
+  display: block;
 }
 
 .cg-wrap {
   width: 100%;
   height: 100%;
+  display: block;
+}
+
+/* Prevent global box-sizing/layout rules from distorting square highlights/pieces */
+.cg-wrap,
+.cg-wrap cg-board,
+.cg-wrap cg-board square,
+.cg-wrap piece {
+  box-sizing: content-box;
+}
+
+.cg-wrap coords {
+  line-height: 1;
 }

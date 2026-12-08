@@ -5,9 +5,12 @@ import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Hash,
+  Play,
   RotateCcw,
   RotateCcwSquare,
 } from "lucide-react";
@@ -26,6 +29,8 @@ export default function ChessBoard() {
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([START_FEN]);
   const [viewIndex, setViewIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(500);
 
   const resetGame = () => {
     gameRef.current.reset();
@@ -74,14 +79,38 @@ export default function ChessBoard() {
     });
   };
 
+  const togglePlayback = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+  
+    // Restart playback if already at the end
+    if (viewIndex >= positions.length - 1) {
+      setViewIndex(0);
+    }
+  
+    setIsPlaying(true);
+  };
+  
   const goToPrevious = () => {
-    if (viewIndex <= 0) return;
+    setIsPlaying(false);
+    setViewIndex((prev) => Math.max(0, prev - 1));
+  };
+  
+  const goToNext = () => {
+    setIsPlaying(false);
+    setViewIndex((prev) =>
+      Math.min(positions.length - 1, prev + 1)
+    );
+  };
 
-    const newIndex = viewIndex - 1;
-    setViewIndex(newIndex);
-
+  const goToStart = () => {
+    setIsPlaying(false);
+    if (viewIndex === 0) return;
+    setViewIndex(0);
     groundRef.current?.set({
-      fen: positions[newIndex],
+      fen: positions[0],
       movable: {
         color: undefined,
         dests: new Map(),
@@ -89,25 +118,14 @@ export default function ChessBoard() {
     });
   };
 
-  const goToNext = () => {
+  const goToEnd = () => {
+    setIsPlaying(false);
     if (viewIndex >= positions.length - 1) return;
-
-    const newIndex = viewIndex + 1;
-    setViewIndex(newIndex);
-
-    if (newIndex === positions.length - 1) {
-      // Return to the actual current game position
-      syncBoard();
-    } else {
-      groundRef.current?.set({
-        fen: positions[newIndex],
-        movable: {
-          color: undefined,
-          dests: new Map(),
-        },
-      });
-    }
+    setViewIndex(positions.length - 1);
+    syncBoard();
   };
+
+  
 
   useEffect(() => {
     const el = boardRef.current;
@@ -163,13 +181,47 @@ export default function ChessBoard() {
     });
   }, [orientation, showCoordinates]);
 
+  useEffect(() => {
+    if (!isPlaying) return;
+  
+    // Stop automatically at the latest position
+    if (viewIndex >= positions.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+  
+    const timer = window.setTimeout(() => {
+      setViewIndex((prev) => prev + 1);
+    }, playbackSpeed);
+  
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, viewIndex, positions.length, playbackSpeed]);
+
+  useEffect(() => {
+    if (!groundRef.current) return;
+  
+    const isLivePosition = viewIndex === positions.length - 1;
+  
+    if (isLivePosition) {
+      syncBoard();
+    } else {
+      groundRef.current.set({
+        fen: positions[viewIndex],
+        movable: {
+          color: undefined,
+          dests: new Map(),
+        },
+      });
+    }
+  }, [viewIndex, positions]);
+
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
       <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
         <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
           <PlayerPanel name="Adrishikhar" />
 
-          <div className="aspect-square w-full min-h-0">
+          <div className="aspect-square w-full shrink-0">
             <div ref={boardRef} className="chessboard" />
           </div>
 
@@ -214,14 +266,30 @@ export default function ChessBoard() {
           <section className="flex items-center justify-evenly p-3">
             <button
               className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
+              onClick={goToStart}
+              disabled={viewIndex <= 0}
+              aria-label="First move"
+              title="First move"
+            >
+              <ChevronsLeft size={36} />
+            </button>
+            <button
+              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
               onClick={goToPrevious}
               disabled={viewIndex <= 0}
               aria-label="Previous move"
               title="Previous move"
             >
-              <ArrowLeft size={36} />
+              <ChevronLeft size={36} />
             </button>
-            <div className="w-12" />
+            <button
+              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-verdigris-700"
+              onClick={togglePlayback}
+              aria-label="Play/Pause"
+              title="Play/Pause"
+            >
+              <Play />
+            </button>
             <button
               className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
               onClick={goToNext}
@@ -229,7 +297,16 @@ export default function ChessBoard() {
               aria-label="Next move"
               title="Next move"
             >
-              <ArrowRight size={36} />
+              <ChevronRight size={36} />
+            </button>
+            <button
+              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
+              onClick={goToEnd}
+              disabled={viewIndex >= positions.length - 1}
+              aria-label="Last move"
+              title="Last move"
+            >
+              <ChevronsRight size={36} />
             </button>
           </section>
         )}
