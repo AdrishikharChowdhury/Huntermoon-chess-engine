@@ -18,6 +18,7 @@ import {
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
+import PlaybackSection from "./PlaybackSection";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -260,52 +261,16 @@ export default function ChessBoard() {
       <div className="flex min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden xl:w-115 xl:self-stretch 2xl:w-125">
         <MoveHistory moveHistory={moveHistory} />
         {moveHistory.length > 0 && (
-          <section className="flex items-center justify-evenly p-3">
-            <button
-              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
-              onClick={goToStart}
-              disabled={viewIndex <= 0}
-              aria-label="First move"
-              title="First move"
-            >
-              <ChevronsLeft size={36} />
-            </button>
-            <button
-              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
-              onClick={goToPrevious}
-              disabled={viewIndex <= 0}
-              aria-label="Previous move"
-              title="Previous move"
-            >
-              <ChevronLeft size={36} />
-            </button>
-            <button
-              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-verdigris-700"
-              onClick={togglePlayback}
-              aria-label="Play/Pause"
-              title="Play/Pause"
-            >
-              {!isPlaying ? <Play /> : <Pause />}
-            </button>
-            <button
-              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
-              onClick={goToNext}
-              disabled={viewIndex >= positions.length - 1}
-              aria-label="Next move"
-              title="Next move"
-            >
-              <ChevronRight size={36} />
-            </button>
-            <button
-              className="flex size-20 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-verdigris-300 disabled:cursor-not-allowed disabled:opacity-40 bg-yinmn-blue-900"
-              onClick={goToEnd}
-              disabled={viewIndex >= positions.length - 1}
-              aria-label="Last move"
-              title="Last move"
-            >
-              <ChevronsRight size={36} />
-            </button>
-          </section>
+          <PlaybackSection
+            length={positions.length}
+            viewIndex={viewIndex}
+            goToStart={goToStart}
+            goToPrevious={goToPrevious}
+            togglePlayback={togglePlayback}
+            isPlaying={isPlaying}
+            goToNext={goToNext}
+            goToEnd={goToEnd}
+          />
         )}
       </div>
     </div>
