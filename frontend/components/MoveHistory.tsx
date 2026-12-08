@@ -4,7 +4,7 @@ import React from "react";
 
 const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
   return (
-    <div className="mt-6 h-full max-w-250">
+    <>
       <section className="flex flex-col mb-6 gap-4">
         <h1 className="text-6xl font-extrabold flex items-center gap-4 border-b-2 pb-4 pr-6 pl-4 border-l-2 border-verdigris">
           <ChessQueen size={60} />
@@ -15,7 +15,7 @@ const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
         </p>
       </section>
       {moveHistory.length > 0 && (
-        <section className="p-4 bg-yinmn-blue w-150 flex flex-col gap-4 border-b-2 border-l-2 border-verdigris">
+        <section className="p-4 bg-yinmn-blue-900 w-150 flex flex-col gap-4 border-b-2 border-l-2 border-verdigris">
           <h3 className="text-4xl font-extrabold">Move History</h3>
 
           <div className="flex flex-col p-2">
@@ -24,7 +24,7 @@ const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
               <span>White</span>
               <span>Black</span>
             </p>
-            <section className="h-160 overflow-y-scroll" >
+            <section className="h-160.5 overflow-y-scroll" >
               {Array.from(
                 { length: Math.ceil(moveHistory.length / 2) },
                 (_, index) => (
@@ -42,7 +42,7 @@ const MoveHistory = ({ moveHistory }: MoveHistoryProps) => {
           </div>
         </section>
       )}
-    </div>
+    </>
   );
 };
 
