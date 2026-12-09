@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
-import { ClockFading, Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
+import { Check, ClockFading, Copy, Download, Hash, RotateCcw, RotateCcwSquare, Share, X } from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
@@ -32,7 +32,89 @@ export default function ChessBoard() {
   } | null>(null);
   const [turn, setTurn] = useState<"white" | "black">("white");
   const [checkMate, setCheckmate] = useState<"white" | "black" | "draw" | null>(null);
-  const [check,setCheck]=useState<"white" | "black" | null>(null);
+  const [check, setCheck] = useState<"white" | "black" | null>(null);
+  const [pgnOpen, setPgnOpen] = useState(false);
+  const [pgnText, setPgnText] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [wPlayer, setWPlayer] = useState("Kiyotaka")
+  const [bPlayer, setBPlayer] = useState("Lelouch")
+  
+
+  const isGameOver = useMemo(() => {
+    return new Chess(positions[positions.length - 1]).isGameOver();
+  }, [positions]);
+
+  const getPGNResult = () => {
+    const game = gameRef.current;
+
+    if (game.isCheckmate()) {
+      return game.turn() === "w" ? "0-1" : "1-0";
+    }
+
+    if (game.isDraw()) {
+      return "1/2-1/2";
+    }
+
+    return "*";
+  };
+
+  const generatePGN = () => {
+    gameRef.current.header(
+      "Event",
+      "HunterMoon Game",
+      "Site",
+      "HunterMoon",
+      "Date",
+      new Date().toISOString().slice(0, 10).replaceAll("-", "."),
+      "White",
+      "Rishi",
+      "Black",
+      "Adrishikhar",
+      "Result",
+      getPGNResult(),
+    );
+
+    return gameRef.current.pgn({
+      maxWidth: 80,
+      newline: "\n",
+    });
+  };
+
+  const openPgnPanel = () => {
+    setPgnText(generatePGN());
+    setCopied(false);
+    setPgnOpen(true);
+  };
+
+  const copyPgn = async () => {
+    try {
+      await navigator.clipboard.writeText(pgnText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      console.error("Copy failed:", error);
+    }
+  };
+
+  const downloadPGN = () => {
+    const pgn = generatePGN();
+
+    const blob = new Blob([pgn], {
+      type: "application/x-chess-pgn",
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "huntermoon-game.pgn";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const makeMove = (from: string, to: string, promotion?: string) => {
     try {
@@ -59,7 +141,7 @@ export default function ChessBoard() {
       getGameStatus()
       // Restore legal moves on the board
       syncBoard();
-      
+
     } catch (error) {
       console.error("Move failed:", error);
       setPendingPromotion(null);
@@ -267,6 +349,17 @@ export default function ChessBoard() {
   }, [orientation, showCoordinates]);
 
   useEffect(() => {
+    if (!pgnOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPgnOpen(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pgnOpen]);
+
+  useEffect(() => {
     if (!isPlaying) return;
 
     // Stop automatically at the latest position
@@ -324,7 +417,7 @@ export default function ChessBoard() {
       <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
         <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
           <PlayerPanel
-            name="Adrishikhar"
+            name={bPlayer}
             color="black"
             turn={turn}
             check={check}
@@ -364,7 +457,7 @@ export default function ChessBoard() {
           </div>
 
           <PlayerPanel
-            name="Rishi"
+            name={wPlayer}
             color="white"
             turn={turn}
             check={check}
@@ -414,6 +507,17 @@ export default function ChessBoard() {
               `${speedTimes[speedTimes.length - speedIdx - 1] / 1000}x`
             )}
           </button>
+
+          {isGameOver && (
+            <button
+              onClick={openPgnPanel}
+              aria-label="Share as PGN"
+              title="Share as PGN"
+              className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+            >
+              <Share />
+            </button>
+          )}
         </div>
       </div>
 
@@ -432,6 +536,68 @@ export default function ChessBoard() {
           />
         )}
       </div>
+
+      {pgnOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-rich-black-900/70 p-4"
+          onClick={() => setPgnOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="PGN panel"
+        >
+          <div
+            className="w-full max-w-2xl border border-verdigris/40 bg-yinmn-blue-900 p-4 shadow-2xl sm:p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-2xl font-extrabold text-foreground">Game PGN</h3>
+                <p className="mt-1 text-sm text-oxford-blue-100">
+                  Copy and share this game record.
+                </p>
+              </div>
+              <button
+                onClick={() => setPgnOpen(false)}
+                aria-label="Close PGN panel"
+                title="Close"
+                className="flex size-10 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <textarea
+              readOnly
+              value={pgnText}
+              aria-label="PGN text"
+              className="h-72 w-full resize-none border-b-2 border-l-2 border-verdigris bg-oxford-blue-700 p-4 font-mono text-sm text-foreground outline-none"
+            />
+
+            <div className="mt-4 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setPgnOpen(false)}
+                className="cursor-pointer border border-yinmn-blue-400 bg-transparent px-4 py-2 text-sm font-semibold text-oxford-blue-100 transition-colors hover:bg-oxford-blue-700 hover:text-foreground"
+              >
+                Close
+              </button>
+              <button
+                onClick={downloadPGN}
+                className="flex cursor-pointer items-center gap-2 border border-verdigris-500/60 bg-oxford-blue-700 px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-oxford-blue-500"
+              >
+                <Download size={16} />
+                Export PGN
+              </button>
+              <button
+                onClick={copyPgn}
+                className="flex cursor-pointer items-center gap-2 bg-verdigris-600 px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-verdigris-500"
+              >
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+                {copied ? "Copied" : "Copy PGN"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
