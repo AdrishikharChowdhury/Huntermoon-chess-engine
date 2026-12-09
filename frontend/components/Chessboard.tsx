@@ -4,16 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Hash,
-  RotateCcw,
-  RotateCcwSquare,
-} from "lucide-react";
+import { ClockFading, Hash, RotateCcw, RotateCcwSquare } from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
+import PlaybackSection from "./PlaybackSection";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -26,6 +21,10 @@ export default function ChessBoard() {
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [positions, setPositions] = useState<string[]>([START_FEN]);
   const [viewIndex, setViewIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(500);
+  const speedTimes = [2000, 1000, 500, 250];
+  const [speedIdx, setSpeedIdx] = useState(2);
 
   const resetGame = () => {
     gameRef.current.reset();
@@ -33,6 +32,8 @@ export default function ChessBoard() {
       fen: START_FEN,
     });
     setMoveHistory([]);
+    setPositions([START_FEN]);
+    setViewIndex(0);
 
     syncBoard();
     setOrientation("white");
@@ -72,14 +73,36 @@ export default function ChessBoard() {
     });
   };
 
+  const togglePlayback = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+
+    // Restart playback if already at the end
+    if (viewIndex >= positions.length - 1) {
+      setViewIndex(0);
+    }
+
+    setIsPlaying(true);
+  };
+
   const goToPrevious = () => {
-    if (viewIndex <= 0) return;
+    setIsPlaying(false);
+    setViewIndex((prev) => Math.max(0, prev - 1));
+  };
 
-    const newIndex = viewIndex - 1;
-    setViewIndex(newIndex);
+  const goToNext = () => {
+    setIsPlaying(false);
+    setViewIndex((prev) => Math.min(positions.length - 1, prev + 1));
+  };
 
+  const goToStart = () => {
+    setIsPlaying(false);
+    if (viewIndex === 0) return;
+    setViewIndex(0);
     groundRef.current?.set({
-      fen: positions[newIndex],
+      fen: positions[0],
       movable: {
         color: undefined,
         dests: new Map(),
@@ -87,24 +110,17 @@ export default function ChessBoard() {
     });
   };
 
-  const goToNext = () => {
+  const goToEnd = () => {
+    setIsPlaying(false);
     if (viewIndex >= positions.length - 1) return;
+    setViewIndex(positions.length - 1);
+    syncBoard();
+  };
 
-    const newIndex = viewIndex + 1;
-    setViewIndex(newIndex);
-
-    if (newIndex === positions.length - 1) {
-      // Return to the actual current game position
-      syncBoard();
-    } else {
-      groundRef.current?.set({
-        fen: positions[newIndex],
-        movable: {
-          color: undefined,
-          dests: new Map(),
-        },
-      });
-    }
+  const changeSpeed = () => {
+    const nextIdx = (speedIdx + 1) % speedTimes.length;
+    setSpeedIdx(nextIdx);
+    setPlaybackSpeed(speedTimes[nextIdx]);
   };
 
   useEffect(() => {
@@ -161,65 +177,107 @@ export default function ChessBoard() {
     });
   }, [orientation, showCoordinates]);
 
-  return (
-    <div className="flex w-full items-start gap-4 h-full">
-      <div className="w-full max-w-220">
-        <PlayerPanel name="Adrishikhar" />
+  useEffect(() => {
+    if (!isPlaying) return;
 
-        <div className="aspect-square w-full">
-          <div ref={boardRef} className="chessboard" />
+    // Stop automatically at the latest position
+    if (viewIndex >= positions.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setViewIndex((prev) => prev + 1);
+    }, playbackSpeed);
+
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, viewIndex, positions.length, playbackSpeed]);
+
+  useEffect(() => {
+    if (!groundRef.current) return;
+
+    const isLivePosition = viewIndex === positions.length - 1;
+
+    if (isLivePosition) {
+      syncBoard();
+    } else {
+      groundRef.current.set({
+        fen: positions[viewIndex],
+        movable: {
+          color: undefined,
+          dests: new Map(),
+        },
+      });
+    }
+  }, [viewIndex, positions]);
+
+  return (
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
+      <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
+        <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
+          <PlayerPanel name="Adrishikhar" />
+
+          <div className="aspect-square w-full shrink-0">
+            <div ref={boardRef} className="chessboard" />
+          </div>
+
+          <PlayerPanel name="Rishi" />
         </div>
 
-        <PlayerPanel name="Rishi" />
-      </div>
-      <div className="h-full mt-4 flex flex-col gap-6">
-        <button
-          onClick={() =>
-            setOrientation((prev) => (prev === "white" ? "black" : "white"))
-          }
-          aria-label="Flip Board"
-          title="Flip Board"
-          className="cursor-pointer bg-oxford-blue size-12 flex items-center justify-center"
-        >
-          <RotateCcwSquare />
-        </button>
+        <div className="flex shrink-0 flex-col gap-4 pt-3">
+          <button
+            onClick={() =>
+              setOrientation((prev) => (prev === "white" ? "black" : "white"))
+            }
+            aria-label="Flip Board"
+            title="Flip Board"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <RotateCcwSquare />
+          </button>
 
-        <button
-          onClick={resetGame}
-          aria-label="Reset Orientation"
-          title="Reset Orientation"
-          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
-        >
-          <RotateCcw />
-        </button>
+          <button
+            onClick={resetGame}
+            aria-label="Reset Game"
+            title="Reset Game"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <RotateCcw />
+          </button>
 
-        <button
-          onClick={() => setShowCoordinates((prev) => !prev)}
-          aria-label="Toggle Coordinates"
-          title="Toggle Coordinates"
-          className="bg-oxford-blue cursor-pointer size-12 flex items-center justify-center"
-        >
-          <Hash />
-        </button>
+          <button
+            onClick={() => setShowCoordinates((prev) => !prev)}
+            aria-label="Toggle Coordinates"
+            title="Toggle Coordinates"
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            <Hash />
+          </button>
+
+          <button
+            onClick={changeSpeed}
+            aria-label={`Playback speed ${playbackSpeed}ms`}
+            title={`Playback speed ${playbackSpeed}ms`}
+            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+          >
+            {!isPlaying ? <ClockFading /> : `${speedTimes[speedTimes.length-speedIdx-1]/1000}x`}
+          </button>
+        </div>
       </div>
-      <div className="mt-6 h-full max-w-250 flex flex-col">
+
+      <div className="flex min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden xl:w-115 xl:self-stretch 2xl:w-125">
         <MoveHistory moveHistory={moveHistory} />
         {moveHistory.length > 0 && (
-          <section className="bg-yinmn-blue-900 p-3 mt-3 flex items-center justify-evenly">
-            <button
-              className="size-12 flex justify-center items-center cursor-pointer"
-              onClick={goToPrevious}
-            >
-              <ArrowLeft size={40} />
-            </button>
-            <button className="size-12 flex justify-center items-center cursor-pointer"></button>
-            <button
-              className="size-12 flex justify-center items-center cursor-pointer"
-              onClick={goToNext}
-            >
-              <ArrowRight size={40} />
-            </button>
-          </section>
+          <PlaybackSection
+            length={positions.length}
+            viewIndex={viewIndex}
+            goToStart={goToStart}
+            goToPrevious={goToPrevious}
+            togglePlayback={togglePlayback}
+            isPlaying={isPlaying}
+            goToNext={goToNext}
+            goToEnd={goToEnd}
+          />
         )}
       </div>
     </div>
