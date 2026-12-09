@@ -9,6 +9,7 @@ import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
 import PlaybackSection from "./PlaybackSection";
+import type { Square } from "chess.js";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -25,12 +26,58 @@ export default function ChessBoard() {
   const [playbackSpeed, setPlaybackSpeed] = useState(500);
   const speedTimes = [2000, 1000, 500, 250];
   const [speedIdx, setSpeedIdx] = useState(2);
+  const [pendingPromotion, setPendingPromotion] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
+  const [turn, setTurn] = useState<"white" | "black">("white");
+  const [checkMate, setCheckmate] = useState<"white" | "black" | "draw" | null>(null);
+  const [check,setCheck]=useState<"white" | "black" | null>(null);
+
+  const makeMove = (from: string, to: string, promotion?: string) => {
+    try {
+      gameRef.current.move({
+        from: from as Square,
+        to: to as Square,
+        ...(promotion ? { promotion } : {}),
+      });
+
+      // Update move history
+      setMoveHistory(gameRef.current.history());
+
+      // Save the new position and move the timeline to its end
+      const newFen = gameRef.current.fen();
+
+      setPositions((prev) => {
+        const updated = [...prev, newFen];
+        setViewIndex(updated.length - 1);
+        return updated;
+      });
+
+      // Clear promotion selection
+      setPendingPromotion(null);
+      getGameStatus()
+      // Restore legal moves on the board
+      syncBoard();
+      
+    } catch (error) {
+      console.error("Move failed:", error);
+      setPendingPromotion(null);
+      syncBoard();
+    }
+  };
 
   const resetGame = () => {
     gameRef.current.reset();
+
+    // Stop playback and clear any pending promotion
+    setIsPlaying(false);
+    setPendingPromotion(null);
+
     groundRef.current?.set({
       fen: START_FEN,
     });
+
     setMoveHistory([]);
     setPositions([START_FEN]);
     setViewIndex(0);
@@ -38,6 +85,24 @@ export default function ChessBoard() {
     syncBoard();
     setOrientation("white");
     setShowCoordinates(true);
+  };
+
+  const getGameStatus = () => {
+    const game = gameRef.current;
+
+    if (game.isCheckmate()) {
+      setCheckmate(game.turn() === "w" ? "black" : "white")
+    }
+
+    if (game.isStalemate() || game.isDraw()) {
+      setCheckmate("draw");
+    }
+
+    if (game.isCheck()) {
+      setCheck(game.turn() === "w" ? "white" : "black")
+    }
+
+    setTurn(game.turn() === "w" ? "white" : "black");
   };
 
   const getLegalDests = () => {
@@ -61,14 +126,15 @@ export default function ChessBoard() {
   };
 
   const syncBoard = () => {
-    const turnColor = gameRef.current.turn() === "w" ? "white" : "black";
+    const game = gameRef.current;
+    const turnColor = game.turn() === "w" ? "white" : "black";
 
     groundRef.current?.set({
-      fen: gameRef.current.fen(),
+      fen: game.fen(),
       turnColor,
       movable: {
-        color: turnColor,
-        dests: getLegalDests(),
+        color: game.isGameOver() ? undefined : turnColor,
+        dests: game.isGameOver() ? new Map() : getLegalDests(),
       },
     });
   };
@@ -138,27 +204,36 @@ export default function ChessBoard() {
 
         events: {
           after: (orig, dest) => {
-            try {
-              gameRef.current.move({
+            // Identify the piece that was moved
+            const piece = gameRef.current.get(orig as Square);
+
+            // Check whether a pawn has reached its promotion rank
+            const isPromotion =
+              piece?.type === "p" && (dest[1] === "8" || dest[1] === "1");
+
+            if (isPromotion) {
+              // Wait for the user to choose a promotion piece
+              setPendingPromotion({
                 from: orig,
                 to: dest,
               });
 
-              const newFen = gameRef.current.fen();
+              // Restore the actual game position
+              syncBoard();
 
-              setMoveHistory(gameRef.current.history());
-
-              setPositions((prev) => {
-                const updated = [...prev, newFen];
-                setViewIndex(updated.length - 1);
-                return updated;
+              // Prevent another move before promotion is selected
+              groundRef.current?.set({
+                movable: {
+                  color: undefined,
+                  dests: new Map(),
+                },
               });
 
-              syncBoard();
-            } catch {
-              // Restore the board if a move is rejected
-              syncBoard();
+              return;
             }
+
+            // Handle ordinary moves through the shared function
+            makeMove(orig, dest);
           },
         },
       },
@@ -217,8 +292,36 @@ export default function ChessBoard() {
         <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
           <PlayerPanel name="Adrishikhar" />
 
-          <div className="aspect-square w-full shrink-0">
+          <div className="relative aspect-square w-full shrink-0">
             <div ref={boardRef} className="chessboard" />
+            {pendingPromotion && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-rich-black-900/60">
+                <div className="flex gap-3 rounded-lg border border-verdigris/40 bg-oxford-blue p-4 shadow-xl">
+                  {(["q", "r", "b", "n"] as const).map((piece) => (
+                    <button
+                      key={piece}
+                      onClick={() =>
+                        makeMove(
+                          pendingPromotion.from,
+                          pendingPromotion.to,
+                          piece,
+                        )
+                      }
+                      className="cursor-pointer rounded-lg bg-oxford-blue-700 px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-verdigris-700"
+                    >
+                      {
+                        {
+                          q: "Queen",
+                          r: "Rook",
+                          b: "Bishop",
+                          n: "Knight",
+                        }[piece]
+                      }
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <PlayerPanel name="Rishi" />
@@ -260,7 +363,11 @@ export default function ChessBoard() {
             title={`Playback speed ${playbackSpeed}ms`}
             className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
           >
-            {!isPlaying ? <ClockFading /> : `${speedTimes[speedTimes.length-speedIdx-1]/1000}x`}
+            {!isPlaying ? (
+              <ClockFading />
+            ) : (
+              `${speedTimes[speedTimes.length - speedIdx - 1] / 1000}x`
+            )}
           </button>
         </div>
       </div>
