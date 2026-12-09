@@ -81,6 +81,9 @@ export default function ChessBoard() {
     setMoveHistory([]);
     setPositions([START_FEN]);
     setViewIndex(0);
+    setTurn("white");
+    setCheck(null);
+    setCheckmate(null);
 
     syncBoard();
     setOrientation("white");
@@ -89,20 +92,31 @@ export default function ChessBoard() {
 
   const getGameStatus = () => {
     const game = gameRef.current;
+    const nextTurn = game.turn() === "w" ? "white" : "black";
 
     if (game.isCheckmate()) {
-      setCheckmate(game.turn() === "w" ? "black" : "white")
+      // The side whose turn it is has been checkmated.
+      setCheckmate(nextTurn);
+      setCheck(nextTurn);
+      setTurn(nextTurn);
+      return;
     }
 
     if (game.isStalemate() || game.isDraw()) {
       setCheckmate("draw");
+      setCheck(null);
+      setTurn(nextTurn);
+      return;
     }
 
     if (game.isCheck()) {
-      setCheck(game.turn() === "w" ? "white" : "black")
+      setCheck(nextTurn);
+    } else {
+      setCheck(null);
     }
 
-    setTurn(game.turn() === "w" ? "white" : "black");
+    setCheckmate(null);
+    setTurn(nextTurn);
   };
 
   const getLegalDests = () => {
@@ -273,11 +287,30 @@ export default function ChessBoard() {
 
     const isLivePosition = viewIndex === positions.length - 1;
 
+    // Show status for the position currently being viewed.
+    const viewedGame = new Chess(positions[viewIndex]);
+    const viewedTurn = viewedGame.turn() === "w" ? "white" : "black";
+    if (viewedGame.isCheckmate()) {
+      setCheckmate(viewedTurn);
+      setCheck(viewedTurn);
+    } else if (viewedGame.isStalemate() || viewedGame.isDraw()) {
+      setCheckmate("draw");
+      setCheck(null);
+    } else if (viewedGame.isCheck()) {
+      setCheckmate(null);
+      setCheck(viewedTurn);
+    } else {
+      setCheckmate(null);
+      setCheck(null);
+    }
+    setTurn(viewedTurn);
+
     if (isLivePosition) {
       syncBoard();
     } else {
       groundRef.current.set({
         fen: positions[viewIndex],
+        turnColor: viewedTurn,
         movable: {
           color: undefined,
           dests: new Map(),
@@ -290,7 +323,13 @@ export default function ChessBoard() {
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
       <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
         <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
-          <PlayerPanel name="Adrishikhar" />
+          <PlayerPanel
+            name="Adrishikhar"
+            color="black"
+            turn={turn}
+            check={check}
+            checkmate={checkMate}
+          />
 
           <div className="relative aspect-square w-full shrink-0">
             <div ref={boardRef} className="chessboard" />
@@ -324,7 +363,13 @@ export default function ChessBoard() {
             )}
           </div>
 
-          <PlayerPanel name="Rishi" />
+          <PlayerPanel
+            name="Rishi"
+            color="white"
+            turn={turn}
+            check={check}
+            checkmate={checkMate}
+          />
         </div>
 
         <div className="flex shrink-0 flex-col gap-4 pt-3">
