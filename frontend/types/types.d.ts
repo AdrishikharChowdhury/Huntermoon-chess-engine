@@ -30,3 +30,11 @@ export type ImportOpenProps = {
   importError: string;
   importPGN: () => void;
 };
+
+export type PGNOpenProps = {
+  setPgnOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  pgnText: string;
+  downloadPGN: () => void;
+  copyPgn: () => Promise<void>;
+  copied: boolean;
+};
