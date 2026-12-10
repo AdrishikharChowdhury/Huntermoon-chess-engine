@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
@@ -10,11 +9,11 @@ import {
   ClockFading,
   Copy,
   Download,
+  FileDown,
   Hash,
   RotateCcw,
   RotateCcwSquare,
   Share,
-  Upload,
   X,
 } from "lucide-react";
 import { Chess } from "chess.js";
@@ -22,6 +21,7 @@ import type { Key } from "@lichess-org/chessground/types";
 import MoveHistory from "./MoveHistory";
 import PlaybackSection from "./PlaybackSection";
 import type { Square } from "chess.js";
+import ImportOpen from "./ImportOpen";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -43,22 +43,35 @@ export default function ChessBoard() {
     to: string;
   } | null>(null);
   const [turn, setTurn] = useState<"white" | "black">("white");
-  const [checkMate, setCheckmate] = useState<"white" | "black" | "draw" | null>(null);
+  const [checkMate, setCheckmate] = useState<"white" | "black" | "draw" | null>(
+    null,
+  );
   const [check, setCheck] = useState<"white" | "black" | null>(null);
   const [pgnOpen, setPgnOpen] = useState(false);
   const [pgnText, setPgnText] = useState("");
   const [copied, setCopied] = useState(false);
-  const [wPlayer, setWPlayer] = useState("Kiyotaka")
-  const [bPlayer, setBPlayer] = useState("Lelouch")
+  const [wPlayer, setWPlayer] = useState("Kiyotaka");
+  const [bPlayer, setBPlayer] = useState("Lelouch");
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState("");
   const [isImportedGame, setIsImportedGame] = useState(false);
+  const positionsRef = useRef(positions);
+  const viewIndexRef = useRef(viewIndex);
+  const isImportedGameRef = useRef(isImportedGame);
 
+  useEffect(() => {
+    positionsRef.current = positions;
+  }, [positions]);
+  useEffect(() => {
+    viewIndexRef.current = viewIndex;
+  }, [viewIndex]);
+  useEffect(() => {
+    isImportedGameRef.current = isImportedGame;
+  }, [isImportedGame]);
   const isGameOver = useMemo(() => {
     return new Chess(positions[positions.length - 1]).isGameOver();
   }, [positions]);
-  
 
   const importPGN = () => {
     try {
@@ -68,8 +81,12 @@ export default function ChessBoard() {
 
       const moves = importedGame.history({ verbose: true });
 
-      const initialFen = moves.length > 0 ? moves[0].before : importedGame.fen();
-      const importedPositions = [initialFen, ...moves.map((move) => move.after)];
+      const initialFen =
+        moves.length > 0 ? moves[0].before : importedGame.fen();
+      const importedPositions = [
+        initialFen,
+        ...moves.map((move) => move.after),
+      ];
       const headers = importedGame.getHeaders();
 
       // Stop any existing playback
@@ -95,7 +112,9 @@ export default function ChessBoard() {
       // Automatically start replay from the beginning
       setIsPlaying(importedPositions.length > 1);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "Invalid PGN file");
+      setImportError(
+        error instanceof Error ? error.message : "Invalid PGN file",
+      );
     }
   };
 
@@ -210,10 +229,9 @@ export default function ChessBoard() {
 
       // Clear promotion selection
       setPendingPromotion(null);
-      getGameStatus()
+      getGameStatus();
       // Restore legal moves on the board
       syncBoard();
-
     } catch (error) {
       console.error("Move failed:", error);
       setPendingPromotion(null);
@@ -367,6 +385,7 @@ export default function ChessBoard() {
       fen: START_FEN,
       orientation: "white",
       coordinates: showCoordinates,
+      coordinatesOnSquares: false,
       movable: {
         free: false,
         color: "white",
@@ -416,9 +435,50 @@ export default function ChessBoard() {
   }, []);
 
   useEffect(() => {
-    groundRef.current?.set({
+    const ground = groundRef.current;
+    const el = boardRef.current;
+    if (!ground || !el) return;
+
+    // Chessground renders coordinate DOM only at wrap time, so rebuild when toggling.
+    const currentPositions = positionsRef.current;
+    const currentViewIndex = viewIndexRef.current;
+    const imported = isImportedGameRef.current;
+    const currentFen = currentPositions[currentViewIndex] ?? START_FEN;
+    const viewedGame = new Chess(currentFen);
+    const viewedTurn = viewedGame.turn() === "w" ? "white" : "black";
+    const isLivePosition =
+      !imported && currentViewIndex === currentPositions.length - 1;
+
+    ground.destroy();
+    groundRef.current = Chessground(el, {
+      fen: currentFen,
       orientation,
       coordinates: showCoordinates,
+      coordinatesOnSquares: false,
+      turnColor: viewedTurn,
+      movable: {
+        free: false,
+        color: isLivePosition ? viewedTurn : undefined,
+        dests: isLivePosition ? getLegalDests() : new Map(),
+        events: {
+          after: (orig, dest) => {
+            const piece = gameRef.current.get(orig as Square);
+            const isPromotion =
+              piece?.type === "p" && (dest[1] === "8" || dest[1] === "1");
+
+            if (isPromotion) {
+              setPendingPromotion({ from: orig, to: dest });
+              syncBoard();
+              groundRef.current?.set({
+                movable: { color: undefined, dests: new Map() },
+              });
+              return;
+            }
+
+            makeMove(orig, dest);
+          },
+        },
+      },
     });
   }, [orientation, showCoordinates]);
 
@@ -575,8 +635,13 @@ export default function ChessBoard() {
           <button
             onClick={() => setShowCoordinates((prev) => !prev)}
             aria-label="Toggle Coordinates"
-            title="Toggle Coordinates"
-            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
+            title={showCoordinates ? "Hide Coordinates" : "Show Coordinates"}
+            aria-pressed={showCoordinates}
+            className={`flex size-12 cursor-pointer items-center justify-center transition-colors ${
+              showCoordinates
+                ? "bg-verdigris-600 text-foreground hover:bg-verdigris-500"
+                : "bg-oxford-blue text-oxford-blue-200 hover:bg-oxford-blue-400 hover:text-foreground"
+            }`}
           >
             <Hash />
           </button>
@@ -604,7 +669,7 @@ export default function ChessBoard() {
             title="Import PGN"
             className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
           >
-            <Upload />
+            <FileDown />
           </button>
 
           {isGameOver && (
@@ -637,82 +702,15 @@ export default function ChessBoard() {
       </div>
 
       {importOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-rich-black-900/70 p-4"
-          onClick={() => setImportOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Import PGN panel"
-        >
-          <div
-            className="w-full max-w-2xl border border-verdigris/40 bg-yinmn-blue-900 p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-2xl font-extrabold text-foreground">Import PGN</h3>
-                <p className="mt-1 text-sm text-oxford-blue-100">
-                  Upload a .pgn file or paste PGN to replay it on the board.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setImportOpen(false)}
-                aria-label="Close import PGN panel"
-                title="Close"
-                className="flex size-10 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <label className="mb-2 block text-sm text-oxford-blue-100">
-              Upload a PGN file
-            </label>
-
-            <input
-              type="file"
-              accept=".pgn"
-              onChange={handlePGNFile}
-              className="mb-4 block w-full text-sm text-foreground file:mr-3 file:cursor-pointer file:border-0 file:bg-oxford-blue file:px-3 file:py-2 file:font-semibold file:text-foreground hover:file:bg-oxford-blue-400"
-            />
-
-            <label className="mb-2 block text-sm text-oxford-blue-100">
-              Or paste your PGN
-            </label>
-
-            <textarea
-              value={importText}
-              onChange={(e) => {
-                setImportText(e.target.value);
-                setImportError("");
-              }}
-              placeholder="Paste your PGN here..."
-              className="h-64 w-full resize-none border-b-2 border-l-2 border-verdigris bg-oxford-blue-700 p-4 font-mono text-sm text-foreground outline-none"
-            />
-
-            {importError && (
-              <p className="mt-3 text-sm text-verdigris-200">{importError}</p>
-            )}
-
-            <div className="mt-4 flex items-center justify-end gap-3">
-              <button
-                onClick={() => setImportOpen(false)}
-                className="cursor-pointer border border-yinmn-blue-400 bg-transparent px-4 py-2 text-sm font-semibold text-oxford-blue-100 transition-colors hover:bg-oxford-blue-700 hover:text-foreground"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={importPGN}
-                disabled={!importText.trim()}
-                className="cursor-pointer bg-verdigris-600 px-5 py-2 text-sm font-bold text-foreground transition-colors hover:bg-verdigris-500 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Load Game
-              </button>
-            </div>
-          </div>
-        </div>
+        <ImportOpen
+          setImportOpen={setImportOpen}
+          handlePGNFile={handlePGNFile}
+          importText={importText}
+          setImportText={setImportText}
+          setImportError={setImportError}
+          importError={importError}
+          importPGN={importPGN}
+        />
       )}
 
       {pgnOpen && (
@@ -729,7 +727,9 @@ export default function ChessBoard() {
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-2xl font-extrabold text-foreground">Game PGN</h3>
+                <h3 className="text-2xl font-extrabold text-foreground">
+                  Game PGN
+                </h3>
                 <p className="mt-1 text-sm text-oxford-blue-100">
                   Copy and share this game record.
                 </p>

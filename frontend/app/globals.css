@@ -151,7 +151,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 button:focus-visible {
@@ -183,4 +182,57 @@ button:focus-visible {
 
 .cg-wrap coords {
   line-height: 1;
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 1;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cg-wrap coords.ranks {
+  top: 0;
+  left: 0.75%;
+  height: 100%;
+  width: auto;
+}
+
+.cg-wrap coords.ranks.left {
+  left: 0.75%;
+  align-items: flex-start;
+}
+
+.cg-wrap coords.ranks coord {
+  transform: translateY(18%);
+  padding-left: 1px;
+}
+
+.cg-wrap coords.files {
+  bottom: 1px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  text-transform: uppercase;
+  text-align: right;
+}
+
+.cg-wrap coords.files coord {
+  padding-right: 2.2%;
+  padding-bottom: 1px;
+}
+
+/* Coordinate colors tuned for the brown board using palette colors */
+.orientation-white .files coord.coord-dark,
+.orientation-white .ranks coord.coord-dark,
+.orientation-black .files coord.coord-light,
+.orientation-black .ranks coord.coord-light {
+  color: var(--oxford-blue-100);
+}
+
+.orientation-white .files coord.coord-light,
+.orientation-white .ranks coord.coord-light,
+.orientation-black .files coord.coord-dark,
+.orientation-black .ranks coord.coord-dark {
+  color: var(--yinmn-blue-700);
 }

@@ -20,3 +20,13 @@ export type PlaybackSectionProps = {
   goToNext: () => void;
   goToEnd: () => void;
 };
+
+export type ImportOpenProps = {
+  setImportOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  handlePGNFile: React.ChangeEventHandler<HTMLInputElement>;
+  importText: string;
+  setImportText: React.Dispatch<React.SetStateAction<string>>;
+  setImportError: React.Dispatch<React.SetStateAction<string>>;
+  importError: string;
+  importPGN: () => void;
+};
