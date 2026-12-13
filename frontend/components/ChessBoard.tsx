@@ -28,6 +28,7 @@ import PGNOpen from "./PGNOpen";
 import ActionButton from "./ActionButton";
 import SpeedDuration from "./SpeedDuration";
 import DrawOffer from "./DrawOffer";
+import ResignConfirm from "./ResignConfirm";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -66,7 +67,10 @@ export default function ChessBoard() {
     null,
   );
   const [agreedDraw, setAgreedDraw] = useState(false);
-
+  const [resignedBy, setResignedBy] = useState<"white" | "black" | null>(null);
+  const [resignConfirmOpen, setResignConfirmOpen] = useState(false);
+  
+  const resignedByRef = useRef<"white" | "black" | null>(null);
   const drawOfferByRef = useRef<"white" | "black" | null>(null);
   const agreedDrawRef = useRef(false);
   const positionsRef = useRef(positions);
@@ -74,10 +78,14 @@ export default function ChessBoard() {
   const isImportedGameRef = useRef(isImportedGame);
 
   const isGameOver = useMemo(() => {
+    const game = new Chess(positions[positions.length - 1]);
+  
     return (
-      agreedDraw || new Chess(positions[positions.length - 1]).isGameOver()
+      resignedBy !== null ||
+      agreedDraw ||
+      game.isGameOver()
     );
-  }, [positions, agreedDraw]);
+  }, [positions, resignedBy, agreedDraw]);
 
   const canOfferDraw =
     !isGameOver && drawOfferBy === null && viewIndex === positions.length - 1;
@@ -148,6 +156,14 @@ export default function ChessBoard() {
       // Stop any existing playback
       setIsPlaying(false);
 
+      // Imported replays never inherit a result from the live game.
+      drawOfferByRef.current = null;
+      agreedDrawRef.current = false;
+      resignedByRef.current = null;
+      setDrawOfferBy(null);
+      setAgreedDraw(false);
+      setResignedBy(null);
+
       // Preserve the live game in gameRef.
       // Only update the displayed playback data.
       setIsImportedGame(true);
@@ -175,17 +191,27 @@ export default function ChessBoard() {
   };
 
   const getPGNResult = () => {
-    const game = gameRef.current;
-
     if (agreedDrawRef.current) return "1/2-1/2";
-
+  
+    if (resignedByRef.current === "white") return "0-1";
+    if (resignedByRef.current === "black") return "1-0";
+  
+    const game = gameRef.current;
+  
     if (game.isCheckmate()) {
       return game.turn() === "w" ? "0-1" : "1-0";
     }
-
+  
     if (game.isDraw()) return "1/2-1/2";
-
+  
     return "*";
+  };
+
+  const getResultReason = (): "checkmate" | "resignation" | "draw" | null => {
+    if (resignedBy) return "resignation";
+    if (checkMate === "draw") return "draw";
+    if (checkMate) return "checkmate";
+    return null;
   };
 
   const generatePGN = () => {
@@ -264,6 +290,7 @@ export default function ChessBoard() {
 
   const makeMove = (from: string, to: string, promotion?: string) => {
     if (
+      resignedByRef.current !== null ||
       agreedDrawRef.current ||
       drawOfferByRef.current !== null ||
       gameRef.current.isGameOver()
@@ -328,9 +355,11 @@ export default function ChessBoard() {
     setShowCoordinates(true);
     drawOfferByRef.current = null;
     agreedDrawRef.current = false;
+    resignedByRef.current = null;
 
     setDrawOfferBy(null);
     setAgreedDraw(false);
+    setResignedBy(null);
   };
 
   const getGameStatus = () => {
@@ -388,6 +417,7 @@ export default function ChessBoard() {
 
     const isLocked =
       game.isGameOver() ||
+      resignedByRef.current !== null ||
       agreedDrawRef.current ||
       drawOfferByRef.current !== null;
 
@@ -464,7 +494,54 @@ export default function ChessBoard() {
     setImportOpen(true);
   };
 
-  const handleResign = () => {};
+  const requestResign = () => {
+    if (
+      isGameOver ||
+      resignedByRef.current !== null ||
+      viewIndex !== positions.length - 1
+    ) {
+      return;
+    }
+
+    setResignConfirmOpen(true);
+  };
+
+  const cancelResign = () => {
+    setResignConfirmOpen(false);
+  };
+
+  const confirmResign = () => {
+    setResignConfirmOpen(false);
+
+    if (
+      isGameOver ||
+      resignedByRef.current !== null ||
+      viewIndex !== positions.length - 1
+    ) {
+      return;
+    }
+
+    const player = gameRef.current.turn() === "w" ? "white" : "black";
+
+    resignedByRef.current = player;
+    setResignedBy(player);
+
+    // A resignation supersedes any pending draw offer.
+    drawOfferByRef.current = null;
+    setDrawOfferBy(null);
+
+    setCheckmate(player);
+    setCheck(null);
+    setIsPlaying(false);
+    setPendingPromotion(null);
+
+    groundRef.current?.set({
+      movable: {
+        color: undefined,
+        dests: new Map(),
+      },
+    });
+  };
 
   useEffect(() => {
     positionsRef.current = positions;
@@ -549,6 +626,12 @@ export default function ChessBoard() {
     const viewedTurn = viewedGame.turn() === "w" ? "white" : "black";
     const isLivePosition =
       !imported && currentViewIndex === currentPositions.length - 1;
+    const isLocked =
+      resignedByRef.current !== null ||
+      agreedDrawRef.current ||
+      drawOfferByRef.current !== null ||
+      viewedGame.isGameOver();
+    const canMove = isLivePosition && !isLocked;
 
     ground.destroy();
     groundRef.current = Chessground(el, {
@@ -559,8 +642,8 @@ export default function ChessBoard() {
       turnColor: viewedTurn,
       movable: {
         free: false,
-        color: isLivePosition ? viewedTurn : undefined,
-        dests: isLivePosition ? getLegalDests() : new Map(),
+        color: canMove ? viewedTurn : undefined,
+        dests: canMove ? getLegalDests() : new Map(),
         events: {
           after: (orig, dest) => {
             const piece = gameRef.current.get(orig as Square);
@@ -584,18 +667,20 @@ export default function ChessBoard() {
   }, [orientation, showCoordinates]);
 
   useEffect(() => {
-    if (!pgnOpen && !importOpen) return;
+    if (!pgnOpen && !importOpen && !resignConfirmOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setPgnOpen(false);
         setImportOpen(false);
+        // Escape cancels the resignation confirmation.
+        setResignConfirmOpen(false);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pgnOpen, importOpen]);
+  }, [pgnOpen, importOpen, resignConfirmOpen]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -621,7 +706,11 @@ export default function ChessBoard() {
     // Show status for the position currently being viewed.
     const viewedGame = new Chess(positions[viewIndex]);
     const viewedTurn = viewedGame.turn() === "w" ? "white" : "black";
-    if (viewedGame.isCheckmate()) {
+    if (resignedBy) {
+      // A resignation ends the game regardless of the position being reviewed.
+      setCheckmate(resignedBy);
+      setCheck(null);
+    } else if (viewedGame.isCheckmate()) {
       setCheckmate(viewedTurn);
       setCheck(viewedTurn);
     } else if (viewedGame.isStalemate() || viewedGame.isDraw()) {
@@ -657,7 +746,7 @@ export default function ChessBoard() {
         },
       });
     }
-  }, [viewIndex, positions, isImportedGame]);
+  }, [viewIndex, positions, isImportedGame, resignedBy]);
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
@@ -669,6 +758,7 @@ export default function ChessBoard() {
             turn={turn}
             check={check}
             checkmate={checkMate}
+            resultReason={getResultReason()}
           />
 
           <div className="relative aspect-square w-full shrink-0">
@@ -709,6 +799,7 @@ export default function ChessBoard() {
             turn={turn}
             check={check}
             checkmate={checkMate}
+            resultReason={getResultReason()}
           />
         </div>
 
@@ -775,10 +866,11 @@ export default function ChessBoard() {
             />
 
             <ActionButton
-              handleOnClick={handleResign}
-              title="Resign Game"
+              handleOnClick={requestResign}
+              title={resignedBy ? "Game resigned" : "Resign Game"}
               icon={<Flag />}
               classNameString={null}
+              disabled={isGameOver || viewIndex !== positions.length - 1}
             />
           </section>
         </div>
@@ -829,6 +921,16 @@ export default function ChessBoard() {
           bPlayer={bPlayer}
           wPlayer={wPlayer}
           drawOfferBy={drawOfferBy}
+        />
+      )}
+
+      {resignConfirmOpen && (
+        <ResignConfirm
+          resigningPlayer={turn}
+          wPlayer={wPlayer}
+          bPlayer={bPlayer}
+          cancelResign={cancelResign}
+          confirmResign={confirmResign}
         />
       )}
     </div>

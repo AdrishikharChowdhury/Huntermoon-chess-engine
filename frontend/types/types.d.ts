@@ -4,6 +4,7 @@ export type PlayerPanelProps = {
   turn: "white" | "black";
   check: "white" | "black" | null;
   checkmate: "white" | "black" | "draw" | null;
+  resultReason?: "checkmate" | "resignation" | "draw" | null;
 };
 
 export type MoveHistoryProps = {
@@ -56,6 +57,14 @@ export type DrawOfferProps = {
   drawOfferBy: "white" | "black";
   declineDraw: () => void;
   acceptDraw: () => void;
+  wPlayer: string;
+  bPlayer: string;
+};
+
+export type ResignConfirmProps = {
+  resigningPlayer: "white" | "black";
+  cancelResign: () => void;
+  confirmResign: () => void;
   wPlayer: string;
   bPlayer: string;
 };

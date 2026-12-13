@@ -2,7 +2,14 @@ import { PlayerPanelProps } from "@/types/types";
 import Image from "next/image";
 import React from "react";
 
-const PlayerPanel = ({ name, color, turn, check, checkmate }: PlayerPanelProps) => {
+const PlayerPanel = ({
+  name,
+  color,
+  turn,
+  check,
+  checkmate,
+  resultReason,
+}: PlayerPanelProps) => {
   const isTurn = turn === color && checkmate === null;
   const isCheck = check === color && checkmate === null;
   const isMated = checkmate === color;
@@ -10,7 +17,9 @@ const PlayerPanel = ({ name, color, turn, check, checkmate }: PlayerPanelProps) 
   const isDraw = checkmate === "draw";
 
   const status = isMated
-    ? "Checkmate"
+    ? resultReason === "resignation"
+      ? "Resigned"
+      : "Checkmate"
     : isWinner
       ? "Winner"
       : isDraw
