@@ -10,6 +10,8 @@ import {
   Copy,
   Download,
   FileDown,
+  Flag,
+  Handshake,
   Hash,
   RotateCcw,
   RotateCcwSquare,
@@ -23,6 +25,8 @@ import PlaybackSection from "./PlaybackSection";
 import type { Square } from "chess.js";
 import ImportOpen from "./ImportOpen";
 import PGNOpen from "./PGNOpen";
+import ActionButton from "./ActionButton";
+import SpeedDuration from "./SpeedDuration";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -369,6 +373,24 @@ export default function ChessBoard() {
     setPlaybackSpeed(speedTimes[nextIdx]);
   };
 
+  const handleOrientation = () => {
+    setOrientation((prev) => (prev === "white" ? "black" : "white"));
+  };
+
+  const handleCoordinates = () => {
+    setShowCoordinates((prev) => !prev);
+  };
+
+  const handleImport = () => {
+    setImportText("");
+    setImportError("");
+    setImportOpen(true);
+  };
+
+  const handleDraw = () => {};
+
+  const handleResign = () => {};
+
   useEffect(() => {
     positionsRef.current = positions;
   }, [positions]);
@@ -380,7 +402,7 @@ export default function ChessBoard() {
   useEffect(() => {
     isImportedGameRef.current = isImportedGame;
   }, [isImportedGame]);
-  
+
   useEffect(() => {
     const el = boardRef.current;
     if (!el) return;
@@ -615,77 +637,74 @@ export default function ChessBoard() {
           />
         </div>
 
-        <div className="flex shrink-0 flex-col gap-4 pt-3">
-          <button
-            onClick={() =>
-              setOrientation((prev) => (prev === "white" ? "black" : "white"))
-            }
-            aria-label="Flip Board"
-            title="Flip Board"
-            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-          >
-            <RotateCcwSquare />
-          </button>
+        <div className="flex shrink-0 flex-col justify-between pt-3">
+          <section className="flex shrink-0 flex-col gap-4">
+            <ActionButton
+              handleOnClick={handleOrientation}
+              title="Flip Board"
+              icon={<RotateCcwSquare />}
+              classNameString={null}
+            />
+            <ActionButton
+              handleOnClick={resetGame}
+              title="Reset Game"
+              icon={<RotateCcw />}
+              classNameString={null}
+            />
+            <ActionButton
+              handleOnClick={handleCoordinates}
+              title={showCoordinates ? "Hide Coordinates" : "Show Coordinates"}
+              icon={<Hash />}
+              classNameString={`flex size-12 cursor-pointer items-center justify-center transition-colors ${
+                showCoordinates
+                  ? "bg-verdigris-600 text-foreground hover:bg-verdigris-500"
+                  : "bg-oxford-blue text-oxford-blue-200 hover:bg-oxford-blue-400 hover:text-foreground"
+              }`}
+            />
 
-          <button
-            onClick={resetGame}
-            aria-label="Reset Game"
-            title="Reset Game"
-            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-          >
-            <RotateCcw />
-          </button>
+            <ActionButton
+              handleOnClick={changeSpeed}
+              title={`Playback speed ${playbackSpeed}ms`}
+              icon={
+                <SpeedDuration
+                  isPlaying={isPlaying}
+                  speed={speedTimes[speedTimes.length - speedIdx - 1]}
+                />
+              }
+              classNameString={null}
+            />
 
-          <button
-            onClick={() => setShowCoordinates((prev) => !prev)}
-            aria-label="Toggle Coordinates"
-            title={showCoordinates ? "Hide Coordinates" : "Show Coordinates"}
-            aria-pressed={showCoordinates}
-            className={`flex size-12 cursor-pointer items-center justify-center transition-colors ${
-              showCoordinates
-                ? "bg-verdigris-600 text-foreground hover:bg-verdigris-500"
-                : "bg-oxford-blue text-oxford-blue-200 hover:bg-oxford-blue-400 hover:text-foreground"
-            }`}
-          >
-            <Hash />
-          </button>
+            <ActionButton
+              handleOnClick={handleImport}
+              title="Import PGN"
+              icon={<FileDown />}
+              classNameString={null}
+            />
 
-          <button
-            onClick={changeSpeed}
-            aria-label={`Playback speed ${playbackSpeed}ms`}
-            title={`Playback speed ${playbackSpeed}ms`}
-            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-          >
-            {!isPlaying ? (
-              <ClockFading />
-            ) : (
-              `${speedTimes[speedTimes.length - speedIdx - 1] / 1000}x`
+            {isGameOver && (
+              <ActionButton
+                handleOnClick={openPgnPanel}
+                title="Share as PGN"
+                icon={<Share />}
+                classNameString={null}
+              />
             )}
-          </button>
+          </section>
+          <section className="flex shrink-0 flex-col gap-4">
+            <ActionButton
+              handleOnClick={handleDraw}
+              title="Offer Draw"
+              icon={<Handshake />}
+              classNameString={null}
+            />
 
-          <button
-            onClick={() => {
-              setImportText("");
-              setImportError("");
-              setImportOpen(true);
-            }}
-            aria-label="Import PGN"
-            title="Import PGN"
-            className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-          >
-            <FileDown />
-          </button>
-
-          {isGameOver && (
-            <button
-              onClick={openPgnPanel}
-              aria-label="Share as PGN"
-              title="Share as PGN"
-              className="flex size-12 cursor-pointer items-center justify-center bg-oxford-blue text-foreground transition-colors hover:bg-oxford-blue-400"
-            >
-              <Share />
-            </button>
-          )}
+            <ActionButton
+              handleOnClick={handleResign}
+              title="Resign Game"
+              icon={<Flag />}
+              classNameString={null}
+            />
+          </section>
         </div>
       </div>
 

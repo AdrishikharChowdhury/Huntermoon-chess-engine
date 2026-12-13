@@ -38,3 +38,15 @@ export type PGNOpenProps = {
   copyPgn: () => Promise<void>;
   copied: boolean;
 };
+
+export type ActionButtonProps = {
+  title: string;
+  handleOnClick: () => void;
+  icon: React.ReactNode;
+  classNameString: string | null;
+};
+
+export type SpeedDrationProps = {
+  isPlaying: boolean;
+  speed: number;
+};
