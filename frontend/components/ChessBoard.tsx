@@ -5,10 +5,6 @@ import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import PlayerPanel from "./PlayerPanel";
 import {
-  Check,
-  ClockFading,
-  Copy,
-  Download,
   FileDown,
   Flag,
   Handshake,
@@ -16,7 +12,7 @@ import {
   RotateCcw,
   RotateCcwSquare,
   Share,
-  X,
+  Clock
 } from "lucide-react";
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
@@ -29,6 +25,9 @@ import ActionButton from "./ActionButton";
 import SpeedDuration from "./SpeedDuration";
 import DrawOffer from "./DrawOffer";
 import ResignConfirm from "./ResignConfirm";
+import TimeControlPanel from "./TimeControlPanel";
+import { TIME_CONTROLS } from "@/lib/constants";
+import { TimeControl } from "@/types/types";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -69,6 +68,9 @@ export default function ChessBoard() {
   const [agreedDraw, setAgreedDraw] = useState(false);
   const [resignedBy, setResignedBy] = useState<"white" | "black" | null>(null);
   const [resignConfirmOpen, setResignConfirmOpen] = useState(false);
+  const [timeControlOpen, setTimeControlOpen] = useState(false);
+  const [selectedTimeControl, setSelectedTimeControl] =
+    useState<TimeControl>(TIME_CONTROLS[5]);
   
   const resignedByRef = useRef<"white" | "black" | null>(null);
   const drawOfferByRef = useRef<"white" | "black" | null>(null);
@@ -543,6 +545,22 @@ export default function ChessBoard() {
     });
   };
 
+  const canChangeTimeControl =
+    !isImportedGame &&
+    moveHistory.length === 0 &&
+    !isGameOver;
+
+  const handleTimeControl = () => {
+    if (!canChangeTimeControl) return;
+    setTimeControlOpen(true);
+  };
+
+  const selectTimeControl = (control: TimeControl) => {
+    if (!canChangeTimeControl) return;
+    setSelectedTimeControl(control);
+    setTimeControlOpen(false);
+  };
+
   useEffect(() => {
     positionsRef.current = positions;
   }, [positions]);
@@ -667,7 +685,8 @@ export default function ChessBoard() {
   }, [orientation, showCoordinates]);
 
   useEffect(() => {
-    if (!pgnOpen && !importOpen && !resignConfirmOpen) return;
+    if (!pgnOpen && !importOpen && !resignConfirmOpen && !timeControlOpen)
+      return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -675,12 +694,13 @@ export default function ChessBoard() {
         setImportOpen(false);
         // Escape cancels the resignation confirmation.
         setResignConfirmOpen(false);
+        setTimeControlOpen(false);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pgnOpen, importOpen, resignConfirmOpen]);
+  }, [pgnOpen, importOpen, resignConfirmOpen, timeControlOpen]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -748,13 +768,21 @@ export default function ChessBoard() {
     }
   }, [viewIndex, positions, isImportedGame, resignedBy]);
 
+  // Panels follow the board: the top panel always belongs to the side on top.
+  const topColor: "white" | "black" =
+    orientation === "white" ? "black" : "white";
+  const bottomColor: "white" | "black" =
+    orientation === "white" ? "white" : "black";
+  const playerName = (color: "white" | "black") =>
+    color === "white" ? wPlayer : bPlayer;
+
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1560px] flex-col gap-4 overflow-hidden xl:flex-row xl:items-stretch xl:gap-6">
       <div className="flex min-h-0 min-w-0 flex-1 items-start gap-4 xl:items-stretch xl:gap-5">
         <div className="flex h-full min-h-0 w-full min-w-0 max-w-[min(100%,calc(100dvh-12rem))] flex-col justify-center gap-3">
           <PlayerPanel
-            name={bPlayer}
-            color="black"
+            name={playerName(topColor)}
+            color={topColor}
             turn={turn}
             check={check}
             checkmate={checkMate}
@@ -794,8 +822,8 @@ export default function ChessBoard() {
           </div>
 
           <PlayerPanel
-            name={wPlayer}
-            color="white"
+            name={playerName(bottomColor)}
+            color={bottomColor}
             turn={turn}
             check={check}
             checkmate={checkMate}
@@ -805,6 +833,15 @@ export default function ChessBoard() {
 
         <div className="flex shrink-0 flex-col justify-between pt-3">
           <section className="flex shrink-0 flex-col gap-4">
+            {!isImportedGame && (
+              <ActionButton
+                handleOnClick={handleTimeControl}
+                title={`Time Control: ${selectedTimeControl.label}`}
+                icon={<Clock />}
+                classNameString={null}
+                disabled={!canChangeTimeControl}
+              />
+            )}
             <ActionButton
               handleOnClick={handleOrientation}
               title="Flip Board"
@@ -847,7 +884,7 @@ export default function ChessBoard() {
               classNameString={null}
             />
 
-            {isGameOver && (
+            {isGameOver && !isImportedGame && (
               <ActionButton
                 handleOnClick={openPgnPanel}
                 title="Share as PGN"
@@ -931,6 +968,15 @@ export default function ChessBoard() {
           bPlayer={bPlayer}
           cancelResign={cancelResign}
           confirmResign={confirmResign}
+        />
+      )}
+
+      {timeControlOpen && (
+        <TimeControlPanel
+          selectedTimeControl={selectedTimeControl}
+          canChangeTimeControl={canChangeTimeControl}
+          selectTimeControl={selectTimeControl}
+          closeTimeControl={() => setTimeControlOpen(false)}
         />
       )}
     </div>

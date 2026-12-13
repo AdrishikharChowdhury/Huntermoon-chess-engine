@@ -68,3 +68,16 @@ export type ResignConfirmProps = {
   wPlayer: string;
   bPlayer: string;
 };
+
+export type TimeControlPanelProps = {
+  selectedTimeControl: TimeControl;
+  canChangeTimeControl: boolean;
+  selectTimeControl: (control: TimeControl) => void;
+  closeTimeControl: () => void;
+};
+
+export type TimeControl = {
+  label: string;
+  initialTime: number; // seconds
+  increment: number;   // seconds
+};
