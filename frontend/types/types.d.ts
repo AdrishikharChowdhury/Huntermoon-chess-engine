@@ -44,9 +44,18 @@ export type ActionButtonProps = {
   handleOnClick: () => void;
   icon: React.ReactNode;
   classNameString: string | null;
+  disabled?: boolean;
 };
 
 export type SpeedDrationProps = {
   isPlaying: boolean;
   speed: number;
+};
+
+export type DrawOfferProps = {
+  drawOfferBy: "white" | "black";
+  declineDraw: () => void;
+  acceptDraw: () => void;
+  wPlayer: string;
+  bPlayer: string;
 };

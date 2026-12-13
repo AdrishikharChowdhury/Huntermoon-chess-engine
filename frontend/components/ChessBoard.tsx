@@ -27,6 +27,7 @@ import ImportOpen from "./ImportOpen";
 import PGNOpen from "./PGNOpen";
 import ActionButton from "./ActionButton";
 import SpeedDuration from "./SpeedDuration";
+import DrawOffer from "./DrawOffer";
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -61,13 +62,72 @@ export default function ChessBoard() {
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState("");
   const [isImportedGame, setIsImportedGame] = useState(false);
+  const [drawOfferBy, setDrawOfferBy] = useState<"white" | "black" | null>(
+    null,
+  );
+  const [agreedDraw, setAgreedDraw] = useState(false);
+
+  const drawOfferByRef = useRef<"white" | "black" | null>(null);
+  const agreedDrawRef = useRef(false);
   const positionsRef = useRef(positions);
   const viewIndexRef = useRef(viewIndex);
   const isImportedGameRef = useRef(isImportedGame);
 
   const isGameOver = useMemo(() => {
-    return new Chess(positions[positions.length - 1]).isGameOver();
-  }, [positions]);
+    return (
+      agreedDraw || new Chess(positions[positions.length - 1]).isGameOver()
+    );
+  }, [positions, agreedDraw]);
+
+  const canOfferDraw =
+    !isGameOver && drawOfferBy === null && viewIndex === positions.length - 1;
+
+  const handleDraw = () => {
+    if (!canOfferDraw || drawOfferByRef.current !== null) {
+      return;
+    }
+
+    const offeringSide = gameRef.current.turn() === "w" ? "white" : "black";
+
+    drawOfferByRef.current = offeringSide;
+    setDrawOfferBy(offeringSide);
+
+    // Pause board moves while the opponent responds.
+    groundRef.current?.set({
+      movable: {
+        color: undefined,
+        dests: new Map(),
+      },
+    });
+  };
+
+  const acceptDraw = () => {
+    if (!drawOfferByRef.current) return;
+
+    drawOfferByRef.current = null;
+    agreedDrawRef.current = true;
+
+    setDrawOfferBy(null);
+    setAgreedDraw(true);
+    setCheckmate("draw");
+    setCheck(null);
+
+    groundRef.current?.set({
+      movable: {
+        color: undefined,
+        dests: new Map(),
+      },
+    });
+  };
+
+  const declineDraw = () => {
+    if (!drawOfferByRef.current) return;
+
+    drawOfferByRef.current = null;
+    setDrawOfferBy(null);
+
+    syncBoard();
+  };
 
   const importPGN = () => {
     try {
@@ -117,13 +177,13 @@ export default function ChessBoard() {
   const getPGNResult = () => {
     const game = gameRef.current;
 
+    if (agreedDrawRef.current) return "1/2-1/2";
+
     if (game.isCheckmate()) {
       return game.turn() === "w" ? "0-1" : "1-0";
     }
 
-    if (game.isDraw()) {
-      return "1/2-1/2";
-    }
+    if (game.isDraw()) return "1/2-1/2";
 
     return "*";
   };
@@ -203,6 +263,13 @@ export default function ChessBoard() {
   };
 
   const makeMove = (from: string, to: string, promotion?: string) => {
+    if (
+      agreedDrawRef.current ||
+      drawOfferByRef.current !== null ||
+      gameRef.current.isGameOver()
+    ) {
+      return;
+    }
     if (isImportedGame) return;
     try {
       gameRef.current.move({
@@ -259,6 +326,11 @@ export default function ChessBoard() {
     syncBoard();
     setOrientation("white");
     setShowCoordinates(true);
+    drawOfferByRef.current = null;
+    agreedDrawRef.current = false;
+
+    setDrawOfferBy(null);
+    setAgreedDraw(false);
   };
 
   const getGameStatus = () => {
@@ -314,12 +386,17 @@ export default function ChessBoard() {
     const game = gameRef.current;
     const turnColor = game.turn() === "w" ? "white" : "black";
 
+    const isLocked =
+      game.isGameOver() ||
+      agreedDrawRef.current ||
+      drawOfferByRef.current !== null;
+
     groundRef.current?.set({
       fen: game.fen(),
       turnColor,
       movable: {
-        color: game.isGameOver() ? undefined : turnColor,
-        dests: game.isGameOver() ? new Map() : getLegalDests(),
+        color: isLocked ? undefined : turnColor,
+        dests: isLocked ? new Map() : getLegalDests(),
       },
     });
   };
@@ -386,8 +463,6 @@ export default function ChessBoard() {
     setImportError("");
     setImportOpen(true);
   };
-
-  const handleDraw = () => {};
 
   const handleResign = () => {};
 
@@ -693,9 +768,10 @@ export default function ChessBoard() {
           <section className="flex shrink-0 flex-col gap-4">
             <ActionButton
               handleOnClick={handleDraw}
-              title="Offer Draw"
+              title={drawOfferBy ? "Draw offer pending" : "Offer Draw"}
               icon={<Handshake />}
               classNameString={null}
+              disabled={!canOfferDraw}
             />
 
             <ActionButton
@@ -743,6 +819,16 @@ export default function ChessBoard() {
           downloadPGN={downloadPGN}
           copyPgn={copyPgn}
           copied={copied}
+        />
+      )}
+
+      {drawOfferBy && (
+        <DrawOffer
+          acceptDraw={acceptDraw}
+          declineDraw={declineDraw}
+          bPlayer={bPlayer}
+          wPlayer={wPlayer}
+          drawOfferBy={drawOfferBy}
         />
       )}
     </div>
